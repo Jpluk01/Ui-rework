@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Webtrack · Job W0020</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#f8f7f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.app{max-width:360px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:#f8f7f4;position:relative;overflow:hidden}
+.top-bar{background:#2e9e8e;padding:44px 16px 12px;flex-shrink:0}
+.top-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.job-chip{font-size:11px;color:rgba(255,255,255,0.8);letter-spacing:0.05em;text-transform:uppercase}
+.top-progress{font-size:11px;color:rgba(255,255,255,0.8)}
+.top-row{display:flex;align-items:center;justify-content:space-between}
+.top-title{font-size:20px;font-weight:600;color:#fff}
+.top-btns{display:flex;gap:6px}
+.top-btn{width:32px;height:32px;background:rgba(255,255,255,0.18);border:none;border-radius:6px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.job-prog-wrap{height:3px;background:rgba(255,255,255,0.25);flex-shrink:0}
+.job-prog-bar{height:100%;background:#fff;transition:width 0.4s;width:0%}
+
+.scroll-body{flex:1;overflow-y:auto;padding:12px 14px 8px;display:flex;flex-direction:column;gap:10px}
+.pallet-card{background:#fff;border:1px solid #e0ddd6;border-radius:12px;overflow:hidden;transition:border-color 0.3s}
+.pallet-card.in-custody{border-color:#e6a817}
+.pallet-card.complete{border-color:#9FE1CB;opacity:0.65}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0}
+.card-title{font-size:13px;font-weight:600;color:#1a3a4a}
+.card-hbtns{display:flex;gap:5px}
+.hbtn{width:26px;height:26px;background:#f0ede8;border:0.5px solid #e0ddd6;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#999}
+.flow-row{display:flex;align-items:center;padding:8px 10px 4px;gap:4px}
+.loc-tile{display:flex;flex-direction:column;align-items:center;gap:0;flex-shrink:0;width:52px}
+.loc-lbl{font-size:9px;color:#1a3a4a;text-align:center;width:52px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:3px}
+.rack-grid{display:flex;flex-direction:column;gap:2px}
+.rack-row-g{display:flex;gap:1px}
+.rc{width:12px;height:9px;border:0.5px solid #ccc;border-radius:1px;background:#f0ede8}
+.rc.occ{background:#e6a817;border-color:#c8910a}
+.rc.hi{background:#2e9e8e;border-color:#1d7a61}
+.dash{flex:1;border-top:1.5px dashed #e6a817}
+.stage-src{width:46px;height:46px;background:#f0ede8;border:0.5px solid #d0ccc4;border-radius:7px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px}
+.custody-btn{width:46px;height:46px;border-radius:9px;border:1.5px solid #1a3a4a;background:#1a3a4a;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;flex-shrink:0;box-shadow:0 2px 6px rgba(26,58,74,0.35)}
+.custody-btn.holding{border-color:#e6a817;background:#fff8ed;box-shadow:0 2px 6px rgba(230,168,23,0.35)}
+.custody-btn.released{border-color:#9FE1CB;background:#E1F5EE;cursor:default;box-shadow:none}
+.pallet-centre{width:46px;height:46px;border:1.5px solid transparent;border-radius:4px;background:transparent;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.3s;opacity:0;pointer-events:none}
+.pallet-centre.active{border-color:#2e9e8e;background:#E1F5EE;border-style:dashed;opacity:1}
+.pallet-centre.done-p{border-color:#9FE1CB;background:#E1F5EE;border-style:solid;opacity:1}
+.action-btn{width:46px;height:46px;border-radius:9px;border:1.5px solid #d0ccc4;background:#f0ede8;display:flex;align-items:center;justify-content:center;cursor:default;transition:all 0.2s;flex-shrink:0}
+.action-btn.idle-a{opacity:0.3;cursor:default;pointer-events:none}
+.action-btn.ready-a{border-color:#1a3a4a;cursor:pointer}
+.action-btn.active-a{border-color:#1a3a4a;background:#1a3a4a;box-shadow:0 2px 6px rgba(26,58,74,0.35);cursor:pointer}
+.action-btn.done-a{border-color:#9FE1CB;background:#E1F5EE;cursor:default;box-shadow:none}
+.loc-dest{width:46px;height:46px;border-radius:9px;border:2px dashed #b0aaa4;background:#f0ede8;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;flex-shrink:0}
+.loc-dest.idle-a{opacity:0.25;cursor:default;pointer-events:none}
+.loc-dest.active-loc{border-style:solid;border-color:#1a3a4a;background:#1a3a4a;box-shadow:0 2px 6px rgba(26,58,74,0.35);cursor:pointer}
+.loc-dest.done-loc{border-style:solid;border-color:#9FE1CB;background:#E1F5EE;cursor:default;box-shadow:none}
+.phase-row{display:flex;gap:4px;padding:0 12px 8px;align-items:center}
+.pdot{width:5px;height:5px;border-radius:50%;background:#e0ddd6;transition:background 0.2s}
+.pdot.on{background:#2e9e8e}
+.phase-lbl{font-size:10px;color:#bbb;margin-left:5px}
+.card-footer{padding:6px 12px 10px;display:flex;align-items:center;justify-content:space-between;border-top:0.5px solid #f0ede8}
+.dir-txt{font-size:12px;color:#aaa;font-style:italic}
+.dir-txt.active{color:#1a3a4a;font-style:normal}
+.dir-txt.done-d{color:#085041;font-style:normal}
+.contents-btn{font-size:10px;color:#2e9e8e;background:#E1F5EE;border:0.5px solid #9FE1CB;border-radius:4px;padding:3px 7px;cursor:pointer;font-weight:500}
+/* modals */
+.modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.5);z-index:100;display:none;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:360px;margin:0 auto;padding:0 0 24px;max-height:85vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:#e0ddd6;border-radius:2px;margin:10px auto}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 12px}
+.modal-title{font-size:16px;font-weight:600;color:#1a3a4a}
+.modal-close{width:28px;height:28px;background:#f0ede8;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#666;font-size:16px}
+.wh-map{padding:0 16px}
+.wh-zone-label{font-size:10px;font-weight:600;color:#aaa;letter-spacing:0.06em;text-transform:uppercase;margin:10px 0 6px}
+.wh-row{display:flex;gap:6px;margin-bottom:6px}
+.wh-bay{flex:1;height:52px;border:1px solid #e0ddd6;border-radius:8px;background:#f8f7f4;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;gap:2px}
+.wh-bay:active{background:#E1F5EE;border-color:#2e9e8e}
+.wh-bay.occupied{background:#fff8ed;border-color:#f0c96a}
+.wh-bay.suggested{background:#E1F5EE;border-color:#2e9e8e;position:relative}
+.wh-bay.suggested::after{content:"Suggested";position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:8px;background:#2e9e8e;color:#fff;padding:1px 5px;border-radius:3px;white-space:nowrap}
+.wh-bay-id{font-size:11px;font-weight:600;color:#1a3a4a}
+.wh-bay-sub{font-size:9px;color:#aaa}
+.rack-modal{position:fixed;inset:0;background:#fff;z-index:200;display:none;flex-direction:column}
+.rack-modal.open{display:flex}
+.rack-modal-header{padding:44px 16px 12px;border-bottom:0.5px solid #e0ddd6;flex-shrink:0;position:relative}
+.rack-modal-title{font-size:18px;font-weight:700;color:#1a3a4a;margin-bottom:2px}
+.rack-modal-sub{font-size:13px;color:#888}
+.rack-close{position:absolute;top:44px;right:16px;width:32px;height:32px;background:#f0ede8;border:none;border-radius:50%;cursor:pointer;font-size:18px;color:#666;display:flex;align-items:center;justify-content:center}
+.rack-body{flex:1;overflow-y:auto;padding:16px}
+.rack-face{border:2px solid #1a3a4a;border-radius:8px;overflow:hidden}
+.rack-level{display:flex;border-bottom:1px solid #e0ddd6}
+.rack-level:last-child{border-bottom:none}
+.rack-level-num{width:36px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;min-height:64px}
+.rack-slot{flex:1;border-left:1px solid #e0ddd6;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:6px;transition:background 0.15s}
+.rack-slot:hover{background:#f0faf6}
+.rack-slot.occupied{background:#fff8ed;cursor:default}
+.rack-slot.selected{background:#E1F5EE;border:2px solid #2e9e8e}
+.rack-slot-sku{font-size:9px;font-weight:600;color:#1a3a4a;text-align:center;line-height:1.2}
+.rack-slot-id{font-size:8px;color:#888;text-align:center;margin-top:2px}
+.rack-slot-loc{font-size:8px;color:#aaa;text-align:center}
+.rack-slot-empty{font-size:9px;color:#ccc;text-align:center}
+.rack-confirm{margin:16px;padding:12px;background:#1a3a4a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;width:calc(100% - 32px);display:flex;align-items:center;justify-content:center;gap:8px;opacity:0.4;pointer-events:none}
+.rack-confirm.ready{opacity:1;pointer-events:auto}
+@keyframes slide-to-center{
+  0%{transform:translateX(0) scale(1);opacity:1}
+  60%{transform:translateX(60px) scale(0.8);opacity:0.8}
+  100%{transform:translateX(60px) scale(0);opacity:0}
+}
+@keyframes pop-in{
+  0%{transform:scale(0);opacity:0}
+  60%{transform:scale(1.15);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+.pallet-centre.pop-in{animation:pop-in 0.35s ease-out forwards}
+@keyframes pulse-ring{0%{box-shadow:0 0 0 0 rgba(46,158,142,0.5)}70%{box-shadow:0 0 0 8px rgba(46,158,142,0)}100%{box-shadow:0 0 0 0 rgba(46,158,142,0)}}
+@keyframes pulse-amber{0%{box-shadow:0 0 0 0 rgba(230,168,23,0.5)}70%{box-shadow:0 0 0 8px rgba(230,168,23,0)}100%{box-shadow:0 0 0 0 rgba(230,168,23,0)}}
+.next-action svg{stroke:#fff !important}
+.next-action-amber svg{stroke:#fff !important}
+.next-action{animation:pulse-ring 1.4s ease-out infinite;border-color:#2e9e8e !important;background:#1a3a4a !important;box-shadow:0 2px 8px rgba(46,158,142,0.5) !important;cursor:pointer;pointer-events:auto}
+.next-action-amber{animation:pulse-amber 1.4s ease-out infinite;border-color:#e6a817 !important;background:#1a3a4a !important;box-shadow:0 2px 8px rgba(230,168,23,0.5) !important;cursor:pointer;pointer-events:auto}
+.bottom-bar{background:#fff;border-top:0.5px solid #e0ddd6;padding:8px 0 24px;display:flex;flex-shrink:0}
+.bb-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0}
+.bb-ico{color:#ccc}
+.bb-ico.on{color:#2e9e8e}
+.bb-lbl{font-size:10px;color:#ccc}
+.bb-lbl.on{color:#2e9e8e;font-weight:500}
+.bb-rel{position:relative;display:inline-flex}
+.bb-dot{position:absolute;top:-2px;right:-4px;width:7px;height:7px;background:#e6a817;border-radius:50%;border:1.5px solid #fff}
+
+.rack-src{width:46px;height:46px;background:#e8e5e0;border:1px solid #c8c4bc;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:3px;flex-shrink:0;box-shadow:inset 0 1px 3px rgba(0,0,0,0.1);pointer-events:none}
+.stage-dest{width:46px;height:46px;background:#e8e5e0;border:1px solid #c8c4bc;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px;flex-shrink:0;box-shadow:inset 0 1px 3px rgba(0,0,0,0.1);pointer-events:none}
+.carton-tile{width:46px;height:46px;border-radius:4px;border:1px solid #c8c4bc;background:#e8e5e0;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.3s;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,0.1);pointer-events:none}
+.carton-tile.active{border-color:#2e9e8e;background:#E1F5EE;box-shadow:none}
+.carton-tile.done{border-color:#9FE1CB;background:#E1F5EE;box-shadow:none}
+.pack-panel{border-top:0.5px solid #f0ede8;display:none}.pack-panel.open{display:block}
+.pack-sku-bar{padding:10px 12px 6px;display:flex;align-items:center;gap:8px}
+.pack-sku-icon{width:32px;height:32px;background:#fff8ed;border:0.5px solid #e6c87a;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pack-sku-name{font-size:12px;font-weight:700;color:#1a3a4a;letter-spacing:0.03em}
+.pack-sku-desc{font-size:10px;color:#aaa;margin-top:1px}
+.pack-progress-wrap{height:3px;background:#f0ede8;margin:0 12px 10px}
+.pack-progress-bar{height:100%;background:#2e9e8e;transition:width 0.4s;width:0%}
+.pack-progress-lbl{font-size:10px;color:#aaa;text-align:right;padding:0 12px 6px}
+.pack-cols{display:flex;gap:8px;padding:0 12px 10px}
+.pack-col{flex:1;background:#f8f7f4;border:1px solid #e0ddd6;border-radius:8px;padding:8px}
+.pack-col-label{font-size:9px;font-weight:600;color:#aaa;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:4px}
+.pack-pallet-id{font-size:12px;font-weight:700;color:#1a3a4a;margin-bottom:2px}
+.pack-pallet-sub{font-size:10px;color:#aaa}
+.pack-pallet-icons{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.pico{width:18px;height:18px;background:#e6a817;border-radius:3px;border:0.5px solid #c8910a}
+.pico.packed{background:#2e9e8e;border-color:#1d7a61}
+.dest-placeholder{font-size:11px;color:#aaa;line-height:1.4;margin-bottom:8px}
+.dest-dropdown{width:100%;font-size:11px;border:0.5px solid #e0ddd6;border-radius:6px;padding:6px 8px;background:#fff;color:#1a3a4a;cursor:pointer;appearance:none;-webkit-appearance:none}
+.pack-dir-row{padding:4px 12px 8px;font-size:11px;color:#aaa;text-align:center}
+.pack-dir-row span{color:#1a3a4a;font-weight:600}
+.stepper-row{display:flex;align-items:center;gap:6px;padding:0 12px 12px}
+.step-btn{width:40px;height:40px;border-radius:8px;border:1.5px solid #1a3a4a;background:#1a3a4a;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-val{flex:1;text-align:center;font-size:22px;font-weight:700;color:#1a3a4a}
+.step-all{padding:0 14px;height:40px;background:#1a3a4a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pack-confirm-btn{margin:0 12px 12px;padding:12px;background:#1a3a4a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;width:calc(100% - 24px);display:flex;align-items:center;justify-content:center;gap:8px;opacity:0.35;pointer-events:none;transition:opacity 0.2s}
+.pack-confirm-btn.ready{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="top-bar">
+    <div class="top-meta">
+      <span class="job-chip">Field Ops · Job W0020</span>
+      <span class="top-progress" id="job-progress">0 of 3 complete</span>
+    </div>
+    <div class="top-row">
+      <span class="top-title">W0020</span>
+      <div class="top-btns">
+        <button class="top-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+        <button class="top-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></button>
+        <button class="top-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="job-prog-wrap"><div class="job-prog-bar" id="job-prog-bar"></div></div>
+
+  <div class="scroll-body">
+
+    <!-- CARD 0 -->
+    <div class="pallet-card" id="card0">
+      <div style="padding:10px 12px 4px;display:flex;align-items:center;justify-content:space-between">
+        <span class="dir-txt active" id="dir0"><span style="font-size:14px;font-weight:700;margin-right:4px">CLAIM</span> P-COUT-458 <span style="color:#aaa;font-weight:400">at Staging</span></span>
+        <div style="width:26px;height:26px;background:#f0ede8;border:0.5px solid #e0ddd6;border-radius:5px;display:flex;align-items:center;justify-content:center;color:#999"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+      </div>
+      <div class="flow-row">
+        <div class="loc-tile">
+          <div class="stage-src" id="stage-src0">
+            <svg width="38" height="38" viewBox="0 0 160 120" fill="none"><rect x="0" y="10" width="160" height="110" rx="2" fill="#e8e5e0" stroke="#c0bcb4" stroke-width="3"/><rect x="28" y="18" width="104" height="88" rx="2" fill="#2a3540"/><line x1="28" y1="38" x2="132" y2="38" stroke="#3a4550" stroke-width="3"/><line x1="28" y1="58" x2="132" y2="58" stroke="#3a4550" stroke-width="3"/><line x1="28" y1="78" x2="132" y2="78" stroke="#3a4550" stroke-width="3"/><rect x="24" y="96" width="9" height="18" rx="2" fill="#aaa" stroke="none"/><rect x="127" y="96" width="9" height="18" rx="2" fill="#aaa" stroke="none"/><rect x="55" y="62" width="50" height="32" rx="2" fill="#fff" stroke="#c0bcb4" stroke-width="2"/><line x1="55" y1="73" x2="105" y2="73" stroke="#c0bcb4" stroke-width="1.5"/><line x1="55" y1="83" x2="105" y2="83" stroke="#c0bcb4" stroke-width="1.5"/></svg>
+          </div>
+        </div>
+        <div class="dash"></div>
+        <div class="custody-btn next-action-amber" id="cb0" onclick="takeCustody(0)">
+          <svg id="fork0" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M12 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M7 17l5 0"/><path d="M3 17v-6h13v6"/><path d="M5 11v-4h4"/><path d="M9 11v-6h4l3 6"/><path d="M22 15h-3v-10"/><path d="M16 13l3 0"/></svg>
+        </div>
+        <div class="dash"></div>
+        <div class="pallet-centre" id="pal0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8910a" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+        </div>
+        <div class="dash"></div>
+        <div class="action-btn idle-a" id="ab0">
+          <svg id="aico0" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="4" x2="12" y2="16"/><polyline points="8 12 12 16 16 12" fill="none"/><line x1="4" y1="20" x2="20" y2="20"/></svg>
+        </div>
+        <div class="dash"></div>
+        <div class="loc-tile">
+          <div class="loc-dest idle-a" id="dest0" onclick="openMap(0)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+        </div>
+      </div>
+        <span id="dest-lbl0" style="display:none">Location</span>
+      <div class="phase-row">
+        <div class="pdot on" id="pd0-0"></div><div class="pdot" id="pd0-1"></div><div class="pdot" id="pd0-2"></div><div class="pdot" id="pd0-3"></div>
+        <span class="phase-lbl" id="ps0">Awaiting custody</span>
+      </div>
+      <div style="padding:6px 12px 10px;border-top:0.5px solid #f0ede8">
+        <span style="font-size:11px;font-weight:600;color:#aaa;margin-right:4px">SKU:</span><span style="font-size:13px;font-weight:600;color:#2e9e8e">CG-DWVE03-100</span>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         CARD 0 · PUTAWAY
+         Staging → Forklift → Pallet → Deposit → Rack
+    ════════════════════════════════════════ -->
+    
+
+    <div class="pallet-card" id="card2">
+      <div style="padding:10px 12px 4px;display:flex;align-items:center;justify-content:space-between">
+        <span class="dir-txt active" id="dir2"><span style="font-size:14px;font-weight:700;margin-right:4px">CLAIM</span> P-COUT-391 <span style="color:#aaa;font-weight:400">at 03C-08-2-R</span></span>
+        <div style="width:26px;height:26px;background:#f0ede8;border:0.5px solid #e0ddd6;border-radius:5px;display:flex;align-items:center;justify-content:center;color:#999"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+      </div>
+      <div class="flow-row">
+        <!-- Z1 rack source -->
+        <div class="rack-src" id="rack-src2">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:1.5px solid #085041;border-radius:1px;background:#2e9e8e"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+          </div>
+        </div>
+        <div class="dash"></div>
+        <!-- Z2 forklift custody -->
+        <div class="custody-btn next-action-amber" id="cb2" onclick="pickClaim(2)">
+          <svg id="fork2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M12 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M7 17l5 0"/><path d="M3 17v-6h13v6"/><path d="M5 11v-4h4"/><path d="M9 11v-6h4l3 6"/><path d="M22 15h-3v-10"/><path d="M16 13l3 0"/></svg>
+        </div>
+        <div class="dash"></div>
+        <!-- Z3 pallet centre -->
+        <div class="pallet-centre" id="pal2">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8910a" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+        </div>
+        <div class="dash"></div>
+        <!-- Z4 stage action (deposit arrow) -->
+        <div class="action-btn idle-a" id="ab2">
+          <svg id="aico2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="4" x2="12" y2="16"/><polyline points="8 12 12 16 16 12" fill="none"/><line x1="4" y1="20" x2="20" y2="20"/></svg>
+        </div>
+        <div class="dash"></div>
+        <!-- Z5 staging dest -->
+        <div class="stage-dest" id="stage-dest2">
+          <svg width="38" height="38" viewBox="0 0 160 120" fill="none"><rect x="0" y="10" width="160" height="110" rx="2" fill="#e8e5e0" stroke="#c0bcb4" stroke-width="3"/><rect x="28" y="18" width="104" height="88" rx="2" fill="#2a3540"/><line x1="28" y1="38" x2="132" y2="38" stroke="#3a4550" stroke-width="3"/><line x1="28" y1="58" x2="132" y2="58" stroke="#3a4550" stroke-width="3"/><line x1="28" y1="78" x2="132" y2="78" stroke="#3a4550" stroke-width="3"/><rect x="24" y="96" width="9" height="18" rx="2" fill="#aaa" stroke="none"/><rect x="127" y="96" width="9" height="18" rx="2" fill="#aaa" stroke="none"/></svg>
+        </div>
+      </div>
+      <div class="phase-row">
+        <div class="pdot on" id="pd2-0"></div><div class="pdot" id="pd2-1"></div><div class="pdot" id="pd2-2"></div><div class="pdot" id="pd2-3"></div>
+        <span class="phase-lbl" id="ps2">Awaiting custody</span>
+      </div>
+      <div style="padding:6px 12px 10px;border-top:0.5px solid #f0ede8">
+        <span style="font-size:11px;font-weight:600;color:#aaa;margin-right:4px">SKU:</span><span style="font-size:13px;font-weight:600;color:#2e9e8e">BF-PVC90-50</span>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         CARD 2 · PACK
+         Simple: scan/confirm pack into carton
+    ════════════════════════════════════════ -->
+
+    <div class="pallet-card" id="card3">
+      <div style="padding:10px 12px 4px;display:flex;align-items:center;justify-content:space-between">
+        <span class="dir-txt active" id="dir3"><span style="font-size:14px;font-weight:700;margin-right:4px">CLAIM</span> P-COUT-391 <span style="color:#aaa;font-weight:400">at 03C-08-2-R</span></span>
+        <div style="width:26px;height:26px;background:#f0ede8;border:0.5px solid #e0ddd6;border-radius:5px;display:flex;align-items:center;justify-content:center;color:#999"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+      </div>
+      <div class="flow-row">
+        <!-- Z1 rack source -->
+        <div class="rack-src" id="rack-src3">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:1.5px solid #085041;border-radius:1px;background:#2e9e8e"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+            <div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div>
+          </div>
+        </div>
+        <div class="dash"></div>
+        <!-- Z2 forklift -->
+        <div class="custody-btn next-action-amber" id="cb3" onclick="packClaim(3)">
+          <svg id="fork3" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M12 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M7 17l5 0"/><path d="M3 17v-6h13v6"/><path d="M5 11v-4h4"/><path d="M9 11v-6h4l3 6"/><path d="M22 15h-3v-10"/><path d="M16 13l3 0"/></svg>
+        </div>
+        <div class="dash"></div>
+        <!-- Z3 pallet centre -->
+        <div class="pallet-centre" id="pal3">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8910a" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+        </div>
+        <div class="dash"></div>
+        <!-- Z4 carton/pack -->
+        <div class="action-btn idle-a" id="ab3">
+          <svg id="aico3" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <div class="dash"></div>
+        <!-- Z5 staging dest -->
+        <div class="carton-tile" id="carton3" style="background:#f0ede8;border-color:#d0ccc4;padding:2px;overflow:hidden">
+          <svg width="38" height="38" viewBox="0 0 160 120" fill="none"><rect x="0" y="10" width="160" height="110" rx="2" fill="#e8e5e0" stroke="#c0bcb4" stroke-width="3"/><rect x="28" y="18" width="104" height="88" rx="2" fill="#2a3540"/><line x1="28" y1="38" x2="132" y2="38" stroke="#3a4550" stroke-width="3"/><line x1="28" y1="58" x2="132" y2="58" stroke="#3a4550" stroke-width="3"/><line x1="28" y1="78" x2="132" y2="78" stroke="#3a4550" stroke-width="3"/><rect x="24" y="96" width="9" height="18" rx="2" fill="#aaa" stroke="none"/><rect x="127" y="96" width="9" height="18" rx="2" fill="#aaa" stroke="none"/></svg>
+        </div>
+</div>
+      <div class="phase-row">
+        <div class="pdot on" id="pd3-0"></div><div class="pdot" id="pd3-1"></div><div class="pdot" id="pd3-2"></div><div class="pdot" id="pd3-3"></div>
+        <span class="phase-lbl" id="ps3">Awaiting custody</span>
+      </div>
+
+      <!-- PACK PANEL -->
+      <div class="pack-panel" id="panel3">
+        <div class="pack-sku-bar">
+          <div class="pack-sku-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e6a817" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div>
+            <div class="pack-sku-name">20SPS1617XW</div>
+            <div class="pack-sku-desc">Water Bottle 1000ml</div>
+          </div>
+        </div>
+        <div class="pack-progress-lbl" id="prog-lbl3">0 / 15</div>
+        <div class="pack-progress-wrap"><div class="pack-progress-bar" id="pack-prog3"></div></div>
+        <div class="pack-cols">
+          <div class="pack-col" style="border-color:#e6a817;background:#fffdf8">
+            <div class="pack-col-label">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><polyline points="5 12 3 12 12 3 21 12 19 12"/><polyline points="5 12 5 20 19 20 19 12"/></svg>
+              Source
+            </div>
+            <div class="pack-pallet-id">P-MARK-426</div>
+            <div class="pack-pallet-sub" id="src-sub3">15 remaining</div>
+            <div class="pack-pallet-icons" id="src-icons3"></div>
+          </div>
+          <div class="pack-col" id="dest-col3">
+            <div class="pack-col-label">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><polyline points="19 12 21 12 12 21 3 12 5 12"/><polyline points="19 12 19 4 5 4 5 12"/></svg>
+              Destination
+            </div>
+            <div class="dest-placeholder" id="dest-ph3">Choose an order pallet for this SKU.</div>
+            <select class="dest-dropdown" id="dest-sel3" onchange="selectDest(3,this.value)">
+              <option value="">Add destination</option>
+              <option value="P-MARK-819">P-MARK-819</option>
+              <option value="P-MARK-820">P-MARK-820</option>
+            </select>
+          </div>
+        </div>
+        <div class="pack-dir-row" id="pack-dir3">Select a destination pallet →</div>
+        <div class="stepper-row" id="stepper3" style="opacity:0.35;pointer-events:none">
+          <button class="step-btn" onclick="stepAdj(3,-1)">−</button>
+          <div class="step-val" id="step-val3">0</div>
+          <button class="step-btn" onclick="stepAdj(3,1)">+</button>
+          <button class="step-all" onclick="stepAll(3)">All 15</button>
+        </div>
+        <button class="pack-confirm-btn" id="pack-confirm3" onclick="packConfirm(3)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Confirm Pack &amp; Putaway
+        </button>
+      </div>
+
+      <div style="padding:6px 12px 10px;border-top:0.5px solid #f0ede8">
+        <span style="font-size:11px;font-weight:600;color:#aaa;margin-right:4px">SKU:</span><span style="font-size:13px;font-weight:600;color:#2e9e8e">20SPS1617XW</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- WAREHOUSE MAP -->
+  <div class="modal-overlay" id="map-modal" onclick="if(event.target===this)closeMap()">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <span class="modal-title">Select location</span>
+        <button class="modal-close" onclick="closeMap()">×</button>
+      </div>
+      <div class="wh-map">
+        <div class="wh-zone-label">Zone A · Cold Storage</div>
+        <div class="wh-row">
+          <div class="wh-bay occupied" onclick="selectBay('01A-01')"><span class="wh-bay-id">01A-01</span><span class="wh-bay-sub">3/4 full</span></div>
+          <div class="wh-bay occupied" onclick="selectBay('01A-02')"><span class="wh-bay-id">01A-02</span><span class="wh-bay-sub">2/4 full</span></div>
+          <div class="wh-bay" onclick="selectBay('01A-03')"><span class="wh-bay-id">01A-03</span><span class="wh-bay-sub">Empty</span></div>
+        </div>
+        <div class="wh-zone-label">Zone B · General</div>
+        <div class="wh-row">
+          <div class="wh-bay suggested" onclick="selectBay('02B-04')"><span class="wh-bay-id">02B-04</span><span class="wh-bay-sub">1/4 full</span></div>
+          <div class="wh-bay occupied" onclick="selectBay('02B-05')"><span class="wh-bay-id">02B-05</span><span class="wh-bay-sub">4/4 full</span></div>
+          <div class="wh-bay" onclick="selectBay('02B-06')"><span class="wh-bay-id">02B-06</span><span class="wh-bay-sub">Empty</span></div>
+        </div>
+        <div class="wh-zone-label">Zone C · Bulk</div>
+        <div class="wh-row">
+          <div class="wh-bay" onclick="selectBay('03C-07')"><span class="wh-bay-id">03C-07</span><span class="wh-bay-sub">Empty</span></div>
+          <div class="wh-bay occupied" onclick="selectBay('03C-08')"><span class="wh-bay-id">03C-08</span><span class="wh-bay-sub">2/4 full</span></div>
+          <div class="wh-bay" onclick="selectBay('03C-09')"><span class="wh-bay-id">03C-09</span><span class="wh-bay-sub">Empty</span></div>
+        </div>
+        <div class="wh-zone-label">Zone D · Hazmat</div>
+        <div class="wh-row">
+          <div class="wh-bay occupied" onclick="selectBay('04D-10')"><span class="wh-bay-id">04D-10</span><span class="wh-bay-sub">1/4 full</span></div>
+          <div class="wh-bay" onclick="selectBay('04D-11')"><span class="wh-bay-id">04D-11</span><span class="wh-bay-sub">Empty</span></div>
+          <div class="wh-bay" onclick="selectBay('04D-12')"><span class="wh-bay-id">04D-12</span><span class="wh-bay-sub">Empty</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RACK FACE -->
+  <div class="rack-modal" id="rack-modal">
+    <div class="rack-modal-header">
+      <div class="rack-modal-title" id="rack-bay-title">02B-04</div>
+      <div class="rack-modal-sub" id="rack-bay-sub">Aisle 2 · Zone B · Bay 4</div>
+      <button class="rack-close" onclick="closeRack()">×</button>
+    </div>
+    <div class="rack-body">
+      <div class="rack-face" id="rack-face"></div>
+    </div>
+    <button class="rack-confirm" id="rack-confirm-btn" onclick="confirmLocation()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12" fill="none"/></svg>
+      Confirm location
+    </button>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bb-item"><svg class="bb-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="bb-lbl">Home</span></div>
+    <div class="bb-item"><span class="bb-rel"><svg class="bb-ico on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span class="bb-dot"></span></span><span class="bb-lbl on">Jobs</span></div>
+    <div class="bb-item"><svg class="bb-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg><span class="bb-lbl">Tasks</span></div>
+    <div class="bb-item"><svg class="bb-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="bb-lbl">Locations</span></div>
+    <div class="bb-item"><svg class="bb-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="bb-lbl">Profile</span></div>
+  </div>
+
+</div>
+<script>
+var FORKLIFT = "<path d='M3 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0'/><path d='M12 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0'/><path d='M7 17l5 0'/><path d='M3 17v-6h13v6'/><path d='M5 11v-4h4'/><path d='M9 11v-6h4l3 6'/><path d='M22 15h-3v-10'/><path d='M16 13l3 0'/>";
+var TICK = "<polyline points='20 6 9 17 4 12' fill='none'/>";
+var DEPOSIT = "<line x1='12' y1='4' x2='12' y2='16'/><polyline points='8 12 12 16 16 12' fill='none'/><line x1='4' y1='20' x2='20' y2='20'/>";
+var DOCK_EMPTY = "<svg width='38' height='38' viewBox='0 0 160 120' fill='none'><rect x='0' y='10' width='160' height='110' rx='2' fill='#e8e5e0' stroke='#c0bcb4' stroke-width='3'/><rect x='28' y='18' width='104' height='88' rx='2' fill='#2a3540'/><line x1='28' y1='38' x2='132' y2='38' stroke='#3a4550' stroke-width='3'/><line x1='28' y1='58' x2='132' y2='58' stroke='#3a4550' stroke-width='3'/><line x1='28' y1='78' x2='132' y2='78' stroke='#3a4550' stroke-width='3'/><rect x='24' y='96' width='9' height='18' rx='2' fill='#aaa' stroke='none'/><rect x='127' y='96' width='9' height='18' rx='2' fill='#aaa' stroke='none'/></svg>";
+
+var rackData = {
+  '02B-04': {sub:'Aisle 2 · Zone B · Bay 4', levels:[
+    {num:5, color:'#2e9e8e', slots:[{},{},{}]},
+    {num:4, color:'#7a5fa0', slots:[{},{},{}]},
+    {num:3, color:'#c0392b', slots:[{sku:'REDRINKS',id:'P-REDR-459',loc:'02B-04-3-R'},{},{}]},
+    {num:2, color:'#888', slots:[{},{},{}]},
+    {num:1, color:'#444', slots:[{},{},{}]}
+  ]},
+  '03C-07': {sub:'Aisle 3 · Zone C · Bay 7', levels:[
+    {num:5, color:'#2e9e8e', slots:[{},{},{}]},
+    {num:4, color:'#7a5fa0', slots:[{sku:'CG-DWVE03',id:'P-COUT-301',loc:'03C-07-4-L'},{},{}]},
+    {num:3, color:'#c0392b', slots:[{},{},{}]},
+    {num:2, color:'#888', slots:[{},{},{}]},
+    {num:1, color:'#444', slots:[{},{},{}]}
+  ]}
+};
+var defaultLevels = [
+  {num:5, color:'#2e9e8e', slots:[{},{},{}]},
+  {num:4, color:'#7a5fa0', slots:[{},{},{}]},
+  {num:3, color:'#c0392b', slots:[{},{},{}]},
+  {num:2, color:'#888', slots:[{},{},{}]},
+  {num:1, color:'#444', slots:[{},{},{}]}
+];
+
+var doneCount = 0;
+var totalJobs = 3;
+var currentCardIdx = null;
+var selectedSlot = null;
+var currentBay = null;
+var palletIds = ['P-COUT-458', '', 'P-COUT-391'];
+var skus = ['CG-DWVE03-100', 'BF-PVC90-50'];
+
+
+function flyBox(fromEl, toEl, color, borderColor, cb) {
+  var fr = fromEl.getBoundingClientRect();
+  var tr = toEl.getBoundingClientRect();
+  var box = document.createElement('div');
+  box.style.cssText = 'position:fixed;z-index:999;pointer-events:none;width:22px;height:14px;background:' + color + ';border:1px solid ' + borderColor + ';border-radius:2px;transition:all 0.42s cubic-bezier(0.4,0,0.2,1);opacity:1;top:' + (fr.top + fr.height/2 - 7) + 'px;left:' + (fr.left + fr.width/2 - 11) + 'px';
+  document.body.appendChild(box);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    box.style.top = (tr.top + tr.height/2 - 7) + 'px';
+    box.style.left = (tr.left + tr.width/2 - 11) + 'px';
+    box.style.transform = 'scale(0.4)';
+    box.style.opacity = '0';
+  });});
+  setTimeout(function(){ document.body.removeChild(box); if(cb) cb(); }, 450);
+}
+
+function setDots(idx, phase) {
+  for (var i = 0; i <= 3; i++) {
+    var el = document.getElementById('pd' + idx + '-' + i);
+    if (el) el.className = 'pdot' + (i <= phase ? ' on' : '');
+  }
+}
+
+function takeCustody(idx) {
+  currentCardIdx = idx;
+  var cb = document.getElementById('cb' + idx);
+  cb.className = 'custody-btn holding';
+  cb.onclick = null;
+  document.getElementById('fork' + idx).setAttribute('stroke', '#e6a817');
+
+  document.getElementById('card' + idx).className = 'pallet-card in-custody';
+  document.getElementById('ab' + idx).className = 'action-btn ready-a';
+  document.getElementById('dest' + idx).className = 'loc-dest active-loc next-action';
+  document.getElementById('dest' + idx).onclick = (function(i){ return function(){ openMap(i); }; })(idx);
+  // animate pallet box travelling from staging to centre
+  var srcEl = document.getElementById('stage-src' + idx);
+  var boxEl = srcEl.querySelector('rect[x="55"]') || srcEl.querySelector('svg');
+  // create a flying clone
+  var srcRect = srcEl.getBoundingClientRect();
+  var palRect = document.getElementById('pal' + idx).getBoundingClientRect();
+  var clone = document.createElement('div');
+  clone.style.cssText = 'position:fixed;z-index:999;pointer-events:none;width:22px;height:14px;background:#fff;border:1px solid #c0bcb4;border-radius:2px;top:' + (srcRect.top + srcRect.height/2 - 7) + 'px;left:' + (srcRect.left + srcRect.width/2 - 11) + 'px;transition:all 0.4s cubic-bezier(0.4,0,0.2,1);opacity:1';
+  document.body.appendChild(clone);
+  // trigger move on next frame
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      clone.style.top = (palRect.top + palRect.height/2 - 7) + 'px';
+      clone.style.left = (palRect.left + palRect.width/2 - 11) + 'px';
+      clone.style.transform = 'scale(0.5)';
+      clone.style.opacity = '0';
+    });
+  });
+  setTimeout(function(){
+    document.body.removeChild(clone);
+    srcEl.innerHTML = DOCK_EMPTY;
+    var pal = document.getElementById('pal' + idx);
+    pal.style.opacity = '1';
+    pal.style.background = '#E1F5EE';
+    pal.style.borderColor = '#2e9e8e';
+    pal.className = 'pallet-centre active pop-in';
+  }, 420);
+
+  setDots(idx, 1);
+  var d = document.getElementById('dir' + idx);
+  d.className = 'dir-txt active';
+  d.innerHTML = '<span style="font-size:14px;font-weight:700;margin-right:4px">LOCATE</span> rack slot <span style="color:#aaa;font-weight:400">· scan or pick</span>';
+  document.getElementById('ps' + idx).textContent = 'Locate slot';
+}
+
+function openMap(idx) {
+  if (document.getElementById('cb' + idx).className.indexOf('holding') < 0) return;
+  currentCardIdx = idx;
+  document.getElementById('map-modal').classList.add('open');
+}
+function closeMap() { document.getElementById('map-modal').classList.remove('open'); }
+
+function selectBay(bay) {
+  closeMap();
+  currentBay = bay;
+  openRack(bay);
+}
+
+function scanBay(val) {
+  if (!val) return;
+  currentBay = val.trim().toUpperCase();
+  openRack(currentBay);
+}
+
+function openRack(bay) {
+  var data = rackData[bay] || {sub: bay, levels: defaultLevels};
+  document.getElementById('rack-bay-title').textContent = bay;
+  document.getElementById('rack-bay-sub').textContent = data.sub || bay;
+  selectedSlot = null;
+  document.getElementById('rack-confirm-btn').className = 'rack-confirm';
+  buildRackFace(data.levels);
+  document.getElementById('rack-modal').classList.add('open');
+}
+
+function buildRackFace(levels) {
+  var face = document.getElementById('rack-face');
+  face.innerHTML = '';
+  levels.forEach(function(level) {
+    var row = document.createElement('div');
+    row.className = 'rack-level';
+    var numEl = document.createElement('div');
+    numEl.className = 'rack-level-num';
+    numEl.style.background = level.color;
+    numEl.textContent = level.num;
+    row.appendChild(numEl);
+    level.slots.forEach(function(slot, si) {
+      var slotEl = document.createElement('div');
+      slotEl.className = 'rack-slot' + (slot.sku ? ' occupied' : '');
+      if (slot.sku) {
+        slotEl.innerHTML = '<span class="rack-slot-sku">' + slot.sku + '</span><span class="rack-slot-id">' + slot.id + '</span><span class="rack-slot-loc">' + slot.loc + '</span>';
+      } else {
+        slotEl.innerHTML = '<span class="rack-slot-empty">Empty</span>';
+        slotEl.onclick = (function(l, s) { return function() { selectSlot(this, l, s); }; })(level.num, si);
+      }
+      row.appendChild(slotEl);
+    });
+    face.appendChild(row);
+  });
+}
+
+function selectSlot(el, level, si) {
+  document.querySelectorAll('.rack-slot.selected').forEach(function(s) {
+    s.classList.remove('selected');
+    s.innerHTML = '<span class="rack-slot-empty">Empty</span>';
+  });
+  el.classList.add('selected');
+  var pos = si === 0 ? 'L' : si === 1 ? 'C' : 'R';
+  var locCode = currentBay + '-' + level + '-' + pos;
+  el.innerHTML = '<span class="rack-slot-sku" style="color:#085041">' + locCode + '</span><span class="rack-slot-id" style="color:#2e9e8e">Place here</span>';
+  selectedSlot = locCode;
+  document.getElementById('rack-confirm-btn').className = 'rack-confirm ready';
+}
+
+function closeRack() {
+  document.getElementById('rack-modal').classList.remove('open');
+  selectedSlot = null;
+  currentBay = null;
+}
+
+function confirmLocation() {
+  if (!selectedSlot || currentCardIdx === null) return;
+  var idx = currentCardIdx;
+  document.getElementById('rack-modal').classList.remove('open');
+  // update dest tile to rack grid
+  var destEl = document.getElementById('dest' + idx);
+  destEl.className = 'loc-dest done-loc';
+  destEl.onclick = null;
+  destEl.innerHTML = '<div style="display:flex;flex-direction:column;gap:2px"><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:1.5px dashed #2e9e8e;border-radius:1px;background:#E1F5EE"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div></div>';
+  document.getElementById('dest-lbl' + idx).textContent = selectedSlot;
+  // activate deposit action
+  document.getElementById('dest' + idx).classList.remove('next-action');
+  var ab = document.getElementById('ab' + idx);
+  ab.className = 'action-btn active-a next-action';
+  document.getElementById('aico' + idx).setAttribute('stroke', '#1a3a4a');
+  document.getElementById('aico' + idx).innerHTML = DEPOSIT;
+  ab.onclick = (function(i) { return function() { completePutaway(i); }; })(idx);
+  setDots(idx, 2);
+  var d = document.getElementById('dir' + idx);
+  d.className = 'dir-txt active';
+  d.innerHTML = '<span style="font-size:14px;font-weight:700;margin-right:4px">PUTAWAY</span> ' + palletIds[idx] + ' <span style="color:#e6a817;margin:0 4px">→</span> ' + selectedSlot;
+  document.getElementById('ps' + idx).textContent = 'Confirm putaway';
+  selectedSlot = null;
+}
+
+function completePutaway(idx) {
+  var locText = document.getElementById('dest-lbl' + idx).textContent;
+  document.getElementById('cb' + idx).className = 'custody-btn released';
+  document.getElementById('cb' + idx).onclick = null;
+  document.getElementById('fork' + idx).setAttribute('stroke', '#085041');
+  document.getElementById('fork' + idx).innerHTML = TICK;
+  var ab = document.getElementById('ab' + idx);
+  ab.classList.remove('next-action');
+  ab.className = 'action-btn done-a';
+  ab.onclick = null;
+  document.getElementById('aico' + idx).setAttribute('stroke', '#085041');
+  document.getElementById('aico' + idx).innerHTML = TICK;
+  var palEl = document.getElementById('pal' + idx);
+  var destEl = document.getElementById('dest' + idx);
+  // animate box from pallet centre to destination rack tile
+  var palRect = palEl.getBoundingClientRect();
+  var destRect = destEl.getBoundingClientRect();
+  var flyBox = document.createElement('div');
+  flyBox.style.cssText = 'position:fixed;z-index:999;pointer-events:none;width:22px;height:14px;background:#e6a817;border:1px solid #c8910a;border-radius:2px;top:' + (palRect.top + palRect.height/2 - 7) + 'px;left:' + (palRect.left + palRect.width/2 - 11) + 'px;transition:all 0.45s cubic-bezier(0.4,0,0.2,1);opacity:1';
+  document.body.appendChild(flyBox);
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      flyBox.style.top = (destRect.top + destRect.height/2 - 7) + 'px';
+      flyBox.style.left = (destRect.left + destRect.width/2 - 11) + 'px';
+      flyBox.style.transform = 'scale(0.4)';
+      flyBox.style.opacity = '0';
+    });
+  });
+  setTimeout(function(){
+    document.body.removeChild(flyBox);
+    palEl.className = 'pallet-centre done-p';
+    palEl.innerHTML = '';
+    // illuminate rack — fill cells and highlight target slot
+    var destEl2 = document.getElementById('dest' + idx);
+    destEl2.innerHTML = '<div style="display:flex;flex-direction:column;gap:2px;transition:all 0.3s"><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:1.5px solid #085041;border-radius:1px;background:#2e9e8e"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div><div style="display:flex;gap:1px"><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div><div style="width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817"></div></div></div>';
+  }, 460);
+  document.getElementById('card' + idx).className = 'pallet-card complete';
+  setDots(idx, 3);
+  var d = document.getElementById('dir' + idx);
+  d.className = 'dir-txt done-d';
+  d.innerHTML = '<span style="font-size:14px;font-weight:700;color:#085041;margin-right:4px">PUTAWAY</span> ' + palletIds[idx] + ' <span style="color:#e6a817;margin:0 4px">→</span> ' + locText;
+  document.getElementById('ps' + idx).textContent = 'Complete';
+  doneCount++;
+  document.getElementById('job-progress').textContent = doneCount === totalJobs ? 'Completed' : doneCount + ' of ' + totalJobs + ' complete';
+  document.getElementById('job-prog-bar').style.width = Math.round((doneCount / totalJobs) * 100) + '%';
+
+}
+
+
+var palletIds = ['P-COUT-458', 'P-COUT-301', 'P-COUT-391'];
+var RACK_EMPTY_SLOT = "<div style='display:flex;flex-direction:column;gap:2px'><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:1.5px dashed #bbb;border-radius:1px;background:#f8f7f4'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div></div>";
+var DOCK_WITH_PALLET_PICK = "<svg width='38' height='38' viewBox='0 0 160 120' fill='none'><rect x='0' y='10' width='160' height='110' rx='2' fill='#e8e5e0' stroke='#c0bcb4' stroke-width='3'/><rect x='28' y='18' width='104' height='88' rx='2' fill='#2a3540'/><line x1='28' y1='38' x2='132' y2='38' stroke='#3a4550' stroke-width='3'/><line x1='28' y1='58' x2='132' y2='58' stroke='#3a4550' stroke-width='3'/><line x1='28' y1='78' x2='132' y2='78' stroke='#3a4550' stroke-width='3'/><rect x='24' y='96' width='9' height='18' rx='2' fill='#aaa' stroke='none'/><rect x='127' y='96' width='9' height='18' rx='2' fill='#aaa' stroke='none'/><rect x='55' y='62' width='50' height='32' rx='2' fill='#fff' stroke='#c0bcb4' stroke-width='2'/><line x1='55' y1='73' x2='105' y2='73' stroke='#c0bcb4' stroke-width='1.5'/><line x1='55' y1='83' x2='105' y2='83' stroke='#c0bcb4' stroke-width='1.5'/></svg>";
+
+function finishJob(idx, dirHTML) {
+  setDots(idx, 3);
+  var d = document.getElementById('dir' + idx);
+  d.className = 'dir-txt done-d';
+  d.innerHTML = dirHTML;
+  document.getElementById('card' + idx).className = 'pallet-card complete';
+  doneCount++;
+  document.getElementById('job-progress').textContent = doneCount === totalJobs ? 'Completed' : doneCount + ' of ' + totalJobs + ' complete';
+  document.getElementById('job-prog-bar').style.width = Math.round((doneCount/totalJobs)*100) + '%';
+}
+
+function pickClaim(idx) {
+  var cb = document.getElementById('cb' + idx);
+  cb.classList.remove('next-action-amber');
+  cb.className = 'custody-btn holding';
+  cb.onclick = null;
+  document.getElementById('fork' + idx).setAttribute('stroke','#e6a817');
+  document.getElementById('card' + idx).className = 'pallet-card in-custody';
+  flyBox(document.getElementById('rack-src' + idx), document.getElementById('pal' + idx), '#2e9e8e', '#085041', function(){
+    document.getElementById('rack-src' + idx).innerHTML = RACK_EMPTY_SLOT;
+    var pal = document.getElementById('pal' + idx);
+    pal.style.opacity = '1'; pal.style.background = '#E1F5EE'; pal.style.borderColor = '#2e9e8e';
+    pal.className = 'pallet-centre active pop-in';
+    var ab = document.getElementById('ab' + idx);
+    ab.className = 'action-btn next-action';
+    ab.onclick = (function(i){ return function(){ pickStage(i); }; })(idx);
+    document.getElementById('aico' + idx).setAttribute('stroke','#1a3a4a');
+    setDots(idx, 1);
+    var d = document.getElementById('dir' + idx);
+    d.innerHTML = '<span style="font-size:14px;font-weight:700;margin-right:4px">MOVE</span> ' + palletIds[idx] + ' <span style="color:#aaa;font-weight:400">to Staging</span>';
+    document.getElementById('ps' + idx).textContent = 'Move to staging';
+  });
+}
+
+function pickStage(idx) {
+  var ab = document.getElementById('ab' + idx);
+  ab.classList.remove('next-action');
+  ab.className = 'action-btn done-a';
+  ab.onclick = null;
+  document.getElementById('aico' + idx).setAttribute('stroke','#085041');
+  document.getElementById('aico' + idx).innerHTML = TICK;
+  flyBox(document.getElementById('pal' + idx), document.getElementById('stage-dest' + idx), '#e6a817', '#c8910a', function(){
+    document.getElementById('pal' + idx).className = 'pallet-centre done-p';
+    document.getElementById('pal' + idx).innerHTML = '';
+    document.getElementById('stage-dest' + idx).innerHTML = DOCK_WITH_PALLET_PICK;
+    var cb = document.getElementById('cb' + idx);
+    cb.className = 'custody-btn released';
+    document.getElementById('fork' + idx).setAttribute('stroke','#085041');
+    document.getElementById('fork' + idx).innerHTML = TICK;
+    finishJob(idx, '<span style="font-size:14px;font-weight:700;color:#085041;margin-right:4px">STAGED</span> ' + palletIds[idx] + ' <span style="color:#e6a817;margin:0 4px">→</span> Staging');
+    document.getElementById('ps' + idx).textContent = 'Complete';
+    document.getElementById('card' + idx).className = 'pallet-card complete';
+  });
+}
+
+
+var DOCK_EMPTY_HTML = '<svg width=\'38\' height=\'38\' viewBox=\'0 0 160 120\' fill=\'none\'><rect x=\'0\' y=\'10\' width=\'160\' height=\'110\' rx=\'2\' fill=\'#e8e5e0\' stroke=\'#c0bcb4\' stroke-width=\'3\'/><rect x=\'28\' y=\'18\' width=\'104\' height=\'88\' rx=\'2\' fill=\'#2a3540\'/><line x1=\'28\' y1=\'38\' x2=\'132\' y2=\'38\' stroke=\'#3a4550\' stroke-width=\'3\'/><line x1=\'28\' y1=\'58\' x2=\'132\' y2=\'58\' stroke=\'#3a4550\' stroke-width=\'3\'/><line x1=\'28\' y1=\'78\' x2=\'132\' y2=\'78\' stroke=\'#3a4550\' stroke-width=\'3\'/><rect x=\'24\' y=\'96\' width=\'9\' height=\'18\' rx=\'2\' fill=\'#aaa\' stroke=\'none\'/><rect x=\'127\' y=\'96\' width=\'9\' height=\'18\' rx=\'2\' fill=\'#aaa\' stroke=\'none\'/></svg>';
+var DOCK_WITH_HTML = '<svg width=\'38\' height=\'38\' viewBox=\'0 0 160 120\' fill=\'none\'><rect x=\'0\' y=\'10\' width=\'160\' height=\'110\' rx=\'2\' fill=\'#e8e5e0\' stroke=\'#c0bcb4\' stroke-width=\'3\'/><rect x=\'28\' y=\'18\' width=\'104\' height=\'88\' rx=\'2\' fill=\'#2a3540\'/><line x1=\'28\' y1=\'38\' x2=\'132\' y2=\'38\' stroke=\'#3a4550\' stroke-width=\'3\'/><line x1=\'28\' y1=\'58\' x2=\'132\' y2=\'58\' stroke=\'#3a4550\' stroke-width=\'3\'/><line x1=\'28\' y1=\'78\' x2=\'132\' y2=\'78\' stroke=\'#3a4550\' stroke-width=\'3\'/><rect x=\'24\' y=\'96\' width=\'9\' height=\'18\' rx=\'2\' fill=\'#aaa\' stroke=\'none\'/><rect x=\'127\' y=\'96\' width=\'9\' height=\'18\' rx=\'2\' fill=\'#aaa\' stroke=\'none\'/><rect x=\'55\' y=\'62\' width=\'50\' height=\'32\' rx=\'2\' fill=\'#fff\' stroke=\'#c0bcb4\' stroke-width=\'2\'/><line x1=\'55\' y1=\'73\' x2=\'105\' y2=\'73\' stroke=\'#c0bcb4\' stroke-width=\'1.5\'/><line x1=\'55\' y1=\'83\' x2=\'105\' y2=\'83\' stroke=\'#c0bcb4\' stroke-width=\'1.5\'/></svg>';
+var RACK_FULL = "<div style='display:flex;flex-direction:column;gap:2px'><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div></div>";
+var PACKED_RACK = "<div style='display:flex;flex-direction:column;gap:2px'><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:1.5px dashed #bbb;border-radius:1px;background:#f8f7f4'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div></div>";
+var RACK_EMPTY = "<div style='display:flex;flex-direction:column;gap:2px'><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:1.5px dashed #bbb;border-radius:1px;background:#f8f7f4'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div></div>";
+var totals = [0, 0, 0, 15, 8];
+var stepVals = [0, 0, 0, 0, 0];
+var destSelected = [false, false, false, false, false];
+var destPallets = ['', '', '', 'P-MARK-819', 'P-MARK-901'];
+var putawayDests = ['', '', '', '01C-04-3-R', '02B-05-1-L'];
+var putawayPallets = ['', '', '', 'P-COUT-385', 'P-COUT-512'];
+
+function buildIcons(idx, packed) {
+  var total = totals[idx];
+  var html = '';
+  for (var i = 0; i < total; i++) {
+    html += '<div class="pico' + (i < packed ? ' packed' : '') + '"></div>';
+  }
+  document.getElementById('src-icons' + idx).innerHTML = html;
+}
+
+
+function packClaim(idx) {
+  var cb = document.getElementById('cb' + idx);
+  cb.classList.remove('next-action-amber');
+  cb.className = 'custody-btn holding';
+  cb.onclick = null;
+  document.getElementById('fork' + idx).setAttribute('stroke','#e6a817');
+  document.getElementById('card' + idx).className = 'pallet-card in-custody';
+
+  flyBox(document.getElementById('rack-src' + idx), document.getElementById('pal' + idx), '#2e9e8e', '#085041', function(){
+    document.getElementById('rack-src' + idx).innerHTML = RACK_EMPTY;
+    var pal = document.getElementById('pal' + idx);
+    pal.style.opacity = '1';
+    pal.style.background = '#E1F5EE';
+    pal.style.borderColor = '#2e9e8e';
+    pal.className = 'pallet-centre active pop-in';
+
+    // activate deposit action
+    var ab = document.getElementById('ab' + idx);
+    ab.className = 'action-btn next-action';
+    ab.style.pointerEvents = 'auto';
+    ab.style.cursor = 'pointer';
+    ab.onclick = (function(i){ return function(){ openPanel(i); }; })(idx);
+    document.getElementById('aico' + idx).setAttribute('stroke','#1a3a4a');
+
+    // open panel
+    setDots(idx, 1);
+    var d = document.getElementById('dir' + idx);
+    d.className = 'dir-txt active';
+    d.innerHTML = '<span style="font-size:14px;font-weight:700;margin-right:4px">PACK</span> ' + totals[idx] + ' units <span style="color:#aaa;font-weight:400">onto order pallet</span>';
+    document.getElementById('ps' + idx).textContent = 'Pack pallet';
+    buildIcons(idx, 0);
+    document.getElementById('panel' + idx).classList.add('open');
+    // Z5 stays idle until after Confirm Pack
+  });
+}
+
+function openPanel(idx) {
+  document.getElementById('panel' + idx).classList.add('open');
+}
+
+function selectDest(idx, val) {
+  if (!val) return;
+  destSelected[idx] = true;
+  // update dest col
+  var col = document.getElementById('dest-col' + idx);
+  col.style.borderColor = '#2e9e8e';
+  col.style.background = '#f0faf6';
+  document.getElementById('dest-ph' + idx).textContent = val;
+  document.getElementById('dest-ph' + idx).style.fontWeight = '700';
+  document.getElementById('dest-ph' + idx).style.color = '#1a3a4a';
+  document.getElementById('dest-ph' + idx).style.fontSize = '12px';
+  // show packed icons placeholder
+  var packedDiv = document.createElement('div');
+  packedDiv.className = 'pack-pallet-sub';
+  packedDiv.style.marginTop = '2px';
+  packedDiv.id = 'dest-sub' + idx;
+  packedDiv.textContent = '0 packed';
+  col.appendChild(packedDiv);
+  // update dir
+  document.getElementById('pack-dir' + idx).innerHTML = '<span>P-MARK-426</span> → <span>' + val + '</span>';
+  // unlock stepper
+  document.getElementById('stepper' + idx).style.opacity = '1';
+  document.getElementById('stepper' + idx).style.pointerEvents = 'auto';
+  setDots(idx, 2);
+  document.getElementById('ps' + idx).textContent = 'Set quantity';
+}
+
+function stepAdj(idx, delta) {
+  var newVal = Math.max(0, Math.min(totals[idx], stepVals[idx] + delta));
+  stepVals[idx] = newVal;
+  updateStepper(idx);
+}
+
+function stepAll(idx) {
+  stepVals[idx] = totals[idx];
+  updateStepper(idx);
+}
+
+function updateStepper(idx) {
+  var v = stepVals[idx];
+  var total = totals[idx];
+  document.getElementById('step-val' + idx).textContent = v;
+  var pct = Math.round((v / total) * 100);
+  document.getElementById('pack-prog' + idx).style.width = pct + '%';
+  document.getElementById('prog-lbl' + idx).textContent = v + ' / ' + total;
+  document.getElementById('src-sub' + idx).textContent = (total - v) + ' remaining';
+  if (document.getElementById('dest-sub' + idx)) {
+    document.getElementById('dest-sub' + idx).textContent = v + ' packed';
+  }
+  buildIcons(idx, v);
+  // enable confirm when qty > 0
+  var btn = document.getElementById('pack-confirm' + idx);
+  if (v > 0) { btn.classList.add('ready'); } else { btn.classList.remove('ready'); }
+  setDots(idx, v > 0 ? 3 : 2);
+}
+
+// Putaway destinations per card
+var putawayDests = ['', '', '', '01C-04-3-R', '02B-05-1-L'];
+var putawayPallets = ['', '', '', 'P-COUT-385', 'P-COUT-512'];
+
+function packConfirm(idx) {
+  // Animate pallet centre back to Z1 rack
+  flyBox(document.getElementById('pal' + idx), document.getElementById('rack-src' + idx), '#e6a817', '#c8910a', function(){
+
+    // Z1: rack fills full amber — source slot now occupied by packed pallet
+    document.getElementById('rack-src' + idx).innerHTML = RACK_FULL;
+
+    // Z2: forklift stays amber — still in custody
+    // (no change)
+
+    // Z3: pallet centre becomes carton/box icon (packed pallet in custody)
+    var pal = document.getElementById('pal' + idx);
+    pal.style.opacity = '1';
+    pal.style.background = '#E1F5EE';
+    pal.style.borderColor = '#2e9e8e';
+    pal.className = 'pallet-centre active pop-in';
+    pal.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2e9e8e" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+
+    // Z4: box icon → deposit arrow, pulses as next action
+    var ab = document.getElementById('ab' + idx);
+    ab.classList.remove('next-action');
+    ab.className = 'action-btn next-action';
+    ab.onclick = (function(i){ return function(){ doStage(i); }; })(idx);
+    document.getElementById('aico' + idx).setAttribute('stroke', '#1a3a4a');
+    document.getElementById('aico' + idx).setAttribute('stroke-width', '2');
+    document.getElementById('aico' + idx).innerHTML = '<line x1="12" y1="4" x2="12" y2="16"/><polyline points="8 12 12 16 16 12" fill="none"/><line x1="4" y1="20" x2="20" y2="20"/>';
+
+    // Z5: dark staging tile (destination, idle)
+    var cartonEl = document.getElementById('carton' + idx);
+    // Z5 stays as staging dock tile — no change needed
+
+    // Panel closes
+    document.getElementById('panel' + idx).classList.remove('open');
+
+    // Prompt
+    document.getElementById('card' + idx).className = 'pallet-card in-custody';
+    setDots(idx, 2);
+    var d = document.getElementById('dir' + idx);
+    d.className = 'dir-txt active';
+    d.innerHTML = '<span style="font-size:14px;font-weight:700;margin-right:4px">MOVE</span>' +
+      ' ' + destPallets[idx] + ' <span style="color:#aaa;font-weight:400">to Staging</span>';
+    document.getElementById('ps' + idx).textContent = 'Take packed pallet to staging';
+
+    // Confirm btn → Stage
+    var confirmBtn = document.getElementById('pack-confirm' + idx);
+    confirmBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Move ' + destPallets[idx];
+    confirmBtn.classList.add('ready');
+    confirmBtn.onclick = function(){ doStage(idx); };
+  });
+}
+
+var destPallets = ['', '', '', 'P-MARK-819', 'P-MARK-901'];
+
+function doPutaway(idx) {
+  // Source pallet flies to rack slot
+  flyBox(document.getElementById('carton' + idx), document.getElementById('rack-src' + idx), '#e6a817', '#c8910a', function(){
+    // Rack slot fills teal — source pallet now away
+    document.getElementById('rack-src' + idx).innerHTML = "<div style='display:flex;flex-direction:column;gap:2px'><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:1.5px solid #085041;border-radius:1px;background:#2e9e8e'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div><div style='display:flex;gap:1px'><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div><div style='width:12px;height:9px;border:0.5px solid #c8910a;border-radius:1px;background:#e6a817'></div></div></div>";
+
+    // Arrow (Z5) ticks done
+    document.getElementById('carton' + idx).className = 'carton-tile done';
+    document.getElementById('locico' + idx).setAttribute('stroke','#085041');
+    document.getElementById('locico' + idx).innerHTML = "<polyline points='20 6 9 17 4 12' fill='none'/>";
+
+    // Forklift stays HOLDING — operator still has dest pallet in custody
+    // Pallet centre pops back — now showing dest pallet being carried
+    var pal = document.getElementById('pal' + idx);
+    pal.style.opacity = '1';
+    pal.style.background = '#fff8ed';
+    pal.style.borderColor = '#e6a817';
+    pal.className = 'pallet-centre active pop-in';
+
+    // Close panel
+    document.getElementById('panel' + idx).classList.remove('open');
+
+    // Prompt: now take dest pallet to staging
+    setDots(idx, 3);
+    var d = document.getElementById('dir' + idx);
+    d.className = 'dir-txt active';
+    d.innerHTML = '<span style="font-size:14px;font-weight:700;margin-right:4px">STAGE</span>' +
+      ' ' + destPallets[idx] +
+      ' <span style="color:#aaa;font-weight:400">to Staging</span>';
+    document.getElementById('ps' + idx).textContent = 'Return dest pallet to staging';
+    document.getElementById('card' + idx).className = 'pallet-card in-custody';
+
+    // Replace confirm btn with Stage button
+    var confirmBtn = document.getElementById('pack-confirm' + idx);
+    confirmBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Move ' + destPallets[idx];
+    confirmBtn.classList.add('ready');
+    confirmBtn.onclick = function(){ doStage(idx); };
+  });
+}
+
+function doStage(idx) {
+  // Animate box from Z3 (carton/pallet centre) to Z5 (staging tile)
+  flyBox(document.getElementById('pal' + idx), document.getElementById('carton' + idx), '#2e9e8e', '#085041', function(){
+    // Z3 clears
+    var pal = document.getElementById('pal' + idx);
+    pal.className = 'pallet-centre done-p';
+    pal.innerHTML = '';
+
+    // Z4 deposit arrow ticks done
+    var ab = document.getElementById('ab' + idx);
+    ab.classList.remove('next-action');
+    ab.className = 'action-btn done-a';
+    ab.onclick = null;
+    document.getElementById('aico' + idx).setAttribute('stroke','#085041');
+    document.getElementById('aico' + idx).innerHTML = TICK;
+
+    // Z5 staging tile fills (show pallet box inside dark tile)
+    var cartonEl = document.getElementById('carton' + idx);
+    cartonEl.className = 'carton-tile done';
+    cartonEl.style.borderColor = '#9FE1CB';
+    cartonEl.innerHTML = DOCK_WITH_HTML;
+
+    // Forklift releases
+    var cb = document.getElementById('cb' + idx);
+    cb.className = 'custody-btn released';
+    document.getElementById('fork' + idx).setAttribute('stroke','#085041');
+    document.getElementById('fork' + idx).innerHTML = TICK;
+
+    // Final state
+    var d = document.getElementById('dir' + idx);
+    d.className = 'dir-txt done-d';
+    d.innerHTML = '<span style="font-size:14px;font-weight:700;color:#085041;margin-right:4px">STAGED</span>' +
+      ' ' + destPallets[idx] + ' <span style="color:#e6a817;margin:0 4px">→</span> Staging';
+    document.getElementById('card' + idx).className = 'pallet-card complete';
+    setDots(idx, 3);
+    document.getElementById('ps' + idx).textContent = 'Complete';
+    document.getElementById('pack-confirm' + idx).style.display = 'none';
+    doneCount++;
+    document.getElementById('job-progress').textContent = doneCount === totalJobs ? 'Completed' : doneCount + ' of ' + totalJobs + ' complete';
+    document.getElementById('job-prog-bar').style.width = Math.round((doneCount/totalJobs)*100) + '%';
+  });
+}
+</script>
+</body>
+</html>
